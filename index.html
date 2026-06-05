@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>텍스트 번역기</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%);
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    header .icon { font-size: 36px; }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: #bfdbfe;
+      margin-top: 2px;
+    }
+
+    main {
+      flex: 1;
+      padding: 32px 40px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── 입력 방식 탭 ── */
+    .input-tabs {
+      display: flex;
+      gap: 4px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 5px;
+      margin-bottom: 24px;
+      width: fit-content;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tab-btn:hover { color: #e2e8f0; background: #0f172a55; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+    }
+
+    /* ── 파일 업로드 존 ── */
+    .upload-zone {
+      border: 2px dashed #334155;
+      border-radius: 16px;
+      padding: 36px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      background: #1e293b;
+      margin-bottom: 24px;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: #6366f1;
+      background: #1e2a45;
+    }
+    .upload-zone .upload-icon { font-size: 44px; margin-bottom: 10px; }
+    .upload-zone h2 { font-size: 1rem; margin-bottom: 6px; color: #e2e8f0; }
+    .upload-zone p  { font-size: 0.82rem; color: #94a3b8; }
+
+    #fileInput { display: none; }
+
+    /* ── 텍스트 직접 입력 존 ── */
+    .text-input-zone {
+      display: none;
+      margin-bottom: 24px;
+    }
+    .text-input-zone textarea {
+      width: 100%;
+      height: 160px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.92rem;
+      line-height: 1.7;
+      padding: 18px 20px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .text-input-zone textarea:focus { border-color: #6366f1; }
+    .text-input-zone textarea::placeholder { color: #475569; }
+    .text-input-hint {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 7px;
+      text-align: right;
+    }
+
+    /* ── 파일 정보 배지 ── */
+    #fileInfo {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+    #fileInfo .file-icon { font-size: 22px; }
+    #fileInfo .file-name { font-weight: 600; color: #a5b4fc; flex: 1; }
+    #fileInfo .file-size { color: #64748b; font-size: 0.8rem; }
+
+    /* ── 설정 바 ── */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .lang-selector {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+    }
+    .lang-selector select {
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      outline: none;
+      cursor: pointer;
+    }
+    .lang-selector select option { background: #1e293b; }
+
+    .arrow { font-size: 20px; color: #6366f1; }
+
+    button.translate-btn {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button.translate-btn:hover { opacity: 0.9; }
+    button.translate-btn:active { transform: scale(0.97); }
+    button.translate-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    button.clear-btn {
+      background: #334155;
+      color: #94a3b8;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    button.clear-btn:hover { background: #475569; color: #e2e8f0; }
+
+    button.download-btn {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+    button.download-btn:hover { opacity: 0.85; }
+
+    /* ── 진행 표시 ── */
+    .progress-wrap {
+      display: none;
+      margin-bottom: 20px;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 6px;
+      background: #1e293b;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.4s;
+    }
+
+    /* ── 2단 패널 ── */
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 860px) {
+      .panels { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #334155;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .panel-header .badge {
+      background: #0f172a;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+    }
+
+    .panel textarea {
+      width: 100%;
+      height: 380px;
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 0.9rem;
+      line-height: 1.7;
+      padding: 20px;
+      resize: vertical;
+      outline: none;
+    }
+    .panel textarea::placeholder { color: #475569; }
+
+    /* ── 복사 버튼 ── */
+    .copy-btn {
+      background: transparent;
+      border: 1px solid #334155;
+      color: #64748b;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: #6366f1; color: #a5b4fc; }
+
+    /* ── 요약 + TTS 섹션 ── */
+    .summary-section {
+      display: none;
+      margin-top: 28px;
+      background: linear-gradient(135deg, #1e293b 0%, #1a2540 100%);
+      border: 1px solid #334155;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid #334155;
+      background: #0f172a44;
+    }
+    .summary-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #c4b5fd;
+    }
+    .summary-header-left span { font-size: 20px; }
+    .summary-body { padding: 24px; }
+    .summary-lines {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .summary-lines li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #e2e8f0;
+    }
+    .summary-lines li .num {
+      min-width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .tts-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tts-play-btn {
+      background: linear-gradient(135deg, #0891b2, #0e7490);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tts-play-btn:hover { opacity: 0.88; }
+    .tts-play-btn:active { transform: scale(0.97); }
+    .tts-stop-btn {
+      background: #334155;
+      color: #94a3b8;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .tts-stop-btn:hover { background: #475569; color: #f1f5f9; }
+    .tts-loading-btn {
+      background: #1e3a5f;
+      color: #7dd3fc;
+      border: 1px solid #1e4a7a;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: default;
+    }
+    .tts-voice-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+    .tts-voice-wrap select {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+    .tts-rate-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-left: auto;
+    }
+    .tts-rate-wrap input[type=range] {
+      accent-color: #7c3aed;
+      width: 90px;
+    }
+    .summary-loading {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 28px 0;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+    .spin {
+      width: 22px; height: 22px;
+      border: 3px solid #334155;
+      border-top-color: #7c3aed;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── 요약하기 버튼 (컨트롤 바) ── */
+    button.summary-btn {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    button.summary-btn:hover { opacity: 0.9; }
+    button.summary-btn:active { transform: scale(0.97); }
+    button.summary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ── 토스트 ── */
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-left: 4px solid #ef4444;
+      border-radius: 10px;
+      padding: 14px 20px;
+      font-size: 0.88rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      display: none;
+      max-width: 360px;
+      z-index: 999;
+      animation: slideIn 0.3s ease;
+    }
+    #toast.success { border-left-color: #10b981; }
+    @keyframes slideIn {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);   opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🌐</div>
+  <div>
+    <h1>텍스트 번역기</h1>
+    <p>파일 업로드 또는 직접 텍스트 입력으로 한국어 번역</p>
+  </div>
+</header>
+
+<main>
+
+  <!-- 입력 방식 탭 -->
+  <div class="input-tabs">
+    <button class="tab-btn active" id="tabFile" onclick="switchTab('file')">📄 파일 업로드</button>
+    <button class="tab-btn" id="tabText" onclick="switchTab('text')">✏️ 텍스트 직접 입력</button>
+  </div>
+
+  <!-- 파일 업로드 존 -->
+  <div class="upload-zone" id="uploadZone">
+    <div class="upload-icon">📄</div>
+    <h2>파일을 여기에 끌어다 놓거나 클릭하여 선택하세요</h2>
+    <p>.txt · .md · .csv · .log · .json · .xml · .html 등 텍스트 형식 지원</p>
+    <input type="file" id="fileInput" accept=".txt,.md,.csv,.log,.json,.xml,.html,.htm,.srt,.vtt,.yaml,.yml,.ini,.cfg,.toml,.js,.ts,.py,.java,.cs,.cpp,.c,.h" />
+  </div>
+
+  <!-- 텍스트 직접 입력 존 -->
+  <div class="text-input-zone" id="textInputZone">
+    <textarea id="directInput" placeholder="번역할 텍스트를 여기에 입력하세요…&#10;&#10;예) Hello, world! This is a translation test."></textarea>
+    <div class="text-input-hint" id="directInputHint">0자</div>
+  </div>
+
+  <!-- 파일 정보 -->
+  <div id="fileInfo">
+    <span class="file-icon">📎</span>
+    <span class="file-name" id="fileName"></span>
+    <span class="file-size" id="fileSize"></span>
+  </div>
+
+  <!-- 컨트롤 -->
+  <div class="controls">
+    <div class="lang-selector">
+      <span>🔤 원본 언어</span>
+      <select id="sourceLang">
+        <option value="auto">자동 감지</option>
+        <option value="en">영어</option>
+        <option value="ja">일본어</option>
+        <option value="zh">중국어</option>
+        <option value="fr">프랑스어</option>
+        <option value="de">독일어</option>
+        <option value="es">스페인어</option>
+        <option value="ru">러시아어</option>
+        <option value="ar">아랍어</option>
+        <option value="pt">포르투갈어</option>
+        <option value="it">이탈리아어</option>
+      </select>
+    </div>
+    <span class="arrow">→</span>
+    <div class="lang-selector">
+      <span>🇰🇷 번역 언어</span>
+      <select id="targetLang">
+        <option value="ko">한국어</option>
+        <option value="en">영어</option>
+        <option value="ja">일본어</option>
+        <option value="zh">중국어</option>
+      </select>
+    </div>
+
+    <button class="translate-btn" id="translateBtn" disabled>
+      ✨ 번역하기
+    </button>
+    <button class="clear-btn" id="clearBtn">
+      🗑️ 초기화
+    </button>
+    <button class="summary-btn" id="summaryBtn">
+      📝 3줄 요약 & TTS
+    </button>
+    <button class="download-btn" id="downloadBtn">
+      ⬇️ 번역 저장
+    </button>
+  </div>
+
+  <!-- 진행 바 -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressText">번역 중...</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- 텍스트 패널 -->
+  <div class="panels">
+    <div class="panel">
+      <div class="panel-header">
+        <span>원본 텍스트</span>
+        <span class="badge" id="srcCharCount">0자</span>
+      </div>
+      <textarea id="sourceText" placeholder="파일을 업로드하거나 텍스트를 입력하면 여기에 표시됩니다…" readonly></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span>번역 결과</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="copy-btn" id="copyBtn" onclick="copyResult()" style="display:none;">복사</button>
+          <span class="badge" id="dstCharCount">0자</span>
+        </div>
+      </div>
+      <textarea id="translatedText" placeholder="번역 결과가 여기에 나타납니다…" readonly></textarea>
+    </div>
+  </div>
+
+  <!-- 3줄 요약 + TTS 섹션 -->
+  <div class="summary-section" id="summarySection">
+    <div class="summary-header">
+      <div class="summary-header-left">
+        <span>📝</span> 3줄 요약 · AI 생성 (Gemini)
+      </div>
+    </div>
+    <div class="summary-body">
+      <!-- 로딩 -->
+      <div class="summary-loading" id="summaryLoading">
+        <div class="spin"></div>
+        Gemini가 요약 중입니다…
+      </div>
+      <!-- 결과 -->
+      <ul class="summary-lines" id="summaryLines" style="display:none;"></ul>
+      <!-- TTS 컨트롤 -->
+      <div class="tts-controls" id="ttsControls" style="display:none;">
+        <button class="tts-play-btn" id="ttsPlayBtn" onclick="startTTS()">🔊 읽어주기</button>
+        <button class="tts-loading-btn" id="ttsLoadingBtn" style="display:none;" disabled>
+          <div class="spin" style="width:16px;height:16px;border-width:2px;"></div> 생성 중…
+        </button>
+        <button class="tts-stop-btn" id="ttsStopBtn" onclick="stopTTS()">⏹ 정지</button>
+        <div class="tts-voice-wrap">
+          <span>음성</span>
+          <select id="ttsVoice">
+            <option value="Kore">Kore (기본)</option>
+            <option value="Aoede">Aoede (여성)</option>
+            <option value="Charon">Charon (남성)</option>
+            <option value="Fenrir">Fenrir (남성)</option>
+            <option value="Puck">Puck (밝은)</option>
+            <option value="Orbit">Orbit (차분)</option>
+          </select>
+        </div>
+        <div class="tts-rate-wrap">
+          <span>속도</span>
+          <input type="range" id="ttsRate" min="0.5" max="2" step="0.1" value="1" />
+          <span id="ttsRateVal">1.0×</span>
+        </div>
+        <audio id="ttsAudio" style="display:none;"></audio>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+  const GEMINI_API_KEY = 'AIzaSyBoWkrkW4gPaVmq1UogdG3LM7LtGo8V9mg';
+
+  const uploadZone     = document.getElementById('uploadZone');
+  const textInputZone  = document.getElementById('textInputZone');
+  const fileInput      = document.getElementById('fileInput');
+  const fileInfoEl     = document.getElementById('fileInfo');
+  const fileNameEl     = document.getElementById('fileName');
+  const fileSizeEl     = document.getElementById('fileSize');
+  const translateBtn   = document.getElementById('translateBtn');
+  const downloadBtn    = document.getElementById('downloadBtn');
+  const clearBtn       = document.getElementById('clearBtn');
+  const summaryBtn     = document.getElementById('summaryBtn');
+  const copyBtn        = document.getElementById('copyBtn');
+  const sourceText     = document.getElementById('sourceText');
+  const translatedText = document.getElementById('translatedText');
+  const directInput    = document.getElementById('directInput');
+  const directInputHint= document.getElementById('directInputHint');
+  const sourceLang     = document.getElementById('sourceLang');
+  const targetLang     = document.getElementById('targetLang');
+  const progressWrap   = document.getElementById('progressWrap');
+  const progressFill   = document.getElementById('progressFill');
+  const progressText   = document.getElementById('progressText');
+  const progressPct    = document.getElementById('progressPct');
+  const srcCharCount   = document.getElementById('srcCharCount');
+  const dstCharCount   = document.getElementById('dstCharCount');
+  const toast          = document.getElementById('toast');
+
+  let currentMode = 'file';       // 'file' | 'text'
+  let originalFileName = 'translated.txt';
+
+  // ─── 탭 전환 ──────────────────────────────────────────────────────
+  function switchTab(mode) {
+    currentMode = mode;
+    document.getElementById('tabFile').classList.toggle('active', mode === 'file');
+    document.getElementById('tabText').classList.toggle('active', mode === 'text');
+
+    uploadZone.style.display   = mode === 'file' ? 'block' : 'none';
+    textInputZone.style.display= mode === 'text' ? 'block' : 'none';
+    fileInfoEl.style.display   = 'none';
+
+    resetResults();
+
+    if (mode === 'text') {
+      directInput.focus();
+      syncDirectInput();
+    } else {
+      sourceText.value = '';
+      srcCharCount.textContent = '0자';
+      translateBtn.disabled = true;
+    }
+  }
+
+  function resetResults() {
+    translatedText.value = '';
+    dstCharCount.textContent = '0자';
+    downloadBtn.style.display = 'none';
+    summaryBtn.style.display = 'none';
+    clearBtn.style.display = 'none';
+    copyBtn.style.display = 'none';
+    document.getElementById('summarySection').style.display = 'none';
+    stopTTS();
+  }
+
+  // ─── 직접 입력 동기화 ─────────────────────────────────────────────
+  directInput.addEventListener('input', syncDirectInput);
+
+  function syncDirectInput() {
+    const val = directInput.value;
+    sourceText.value = val;
+    const len = val.length;
+    srcCharCount.textContent = len.toLocaleString() + '자';
+    directInputHint.textContent = len.toLocaleString() + '자';
+    translateBtn.disabled = len === 0;
+    if (len === 0) resetResults();
+  }
+
+  // ─── 파일 드래그 앤 드롭 ──────────────────────────────────────────
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) loadFile(file);
+  });
+  uploadZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+
+  function loadFile(file) {
+    originalFileName = file.name.replace(/\.[^.]+$/, '') + '_ko.txt';
+    const reader = new FileReader();
+    reader.onload = evt => {
+      const text = evt.target.result;
+      sourceText.value = text;
+      resetResults();
+      srcCharCount.textContent = text.length.toLocaleString() + '자';
+      translateBtn.disabled = false;
+      clearBtn.style.display = 'flex';
+
+      fileNameEl.textContent = file.name;
+      fileSizeEl.textContent = formatBytes(file.size);
+      fileInfoEl.style.display = 'flex';
+      showToast('파일을 불러왔습니다: ' + file.name, 'success');
+    };
+    reader.onerror = () => showToast('파일을 읽는 중 오류가 발생했습니다.');
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  // ─── 초기화 ───────────────────────────────────────────────────────
+  clearBtn.addEventListener('click', () => {
+    sourceText.value = '';
+    directInput.value = '';
+    srcCharCount.textContent = '0자';
+    directInputHint.textContent = '0자';
+    fileInfoEl.style.display = 'none';
+    translateBtn.disabled = true;
+    resetResults();
+    fileInput.value = '';
+  });
+
+  // ─── 번역 ─────────────────────────────────────────────────────────
+  translateBtn.addEventListener('click', startTranslation);
+
+  async function startTranslation() {
+    const text = sourceText.value.trim();
+    if (!text) return showToast('번역할 텍스트가 없습니다.');
+
+    translateBtn.disabled = true;
+    downloadBtn.style.display = 'none';
+    copyBtn.style.display = 'none';
+    translatedText.value = '';
+    dstCharCount.textContent = '0자';
+
+    const CHUNK = 450;
+    const chunks = splitIntoChunks(text, CHUNK);
+    const total = chunks.length;
+
+    progressWrap.style.display = 'block';
+    setProgress(0, total, '번역 준비 중…');
+
+    const results = [];
+    let failed = 0;
+
+    for (let i = 0; i < chunks.length; i++) {
+      setProgress(i, total, `번역 중… (${i + 1} / ${total})`);
+      try {
+        const translated = await translateChunk(chunks[i]);
+        results.push(translated);
+      } catch (err) {
+        results.push(chunks[i]);
+        failed++;
+      }
+      if (i < chunks.length - 1) await sleep(300);
+    }
+
+    setProgress(total, total, '번역 완료!');
+
+    const finalText = results.join('\n');
+    translatedText.value = finalText;
+    dstCharCount.textContent = finalText.length.toLocaleString() + '자';
+    downloadBtn.style.display = 'flex';
+    summaryBtn.style.display = 'flex';
+    copyBtn.style.display = 'inline-block';
+    clearBtn.style.display = 'flex';
+    translateBtn.disabled = false;
+
+    if (failed > 0) {
+      showToast(`번역 완료 (${failed}개 청크 실패 — 원문 유지됨)`);
+    } else {
+      showToast('번역이 완료되었습니다! 🎉', 'success');
+    }
+
+    setTimeout(() => { progressWrap.style.display = 'none'; }, 2000);
+  }
+
+  function splitIntoChunks(text, maxLen) {
+    const paragraphs = text.split(/\n+/);
+    const chunks = [];
+    let current = '';
+
+    for (const para of paragraphs) {
+      if ((current + '\n' + para).length > maxLen && current) {
+        chunks.push(current.trim());
+        current = para;
+      } else {
+        current = current ? current + '\n' + para : para;
+      }
+    }
+    if (current.trim()) chunks.push(current.trim());
+
+    const result = [];
+    for (const chunk of chunks) {
+      if (chunk.length <= maxLen) {
+        result.push(chunk);
+      } else {
+        for (let i = 0; i < chunk.length; i += maxLen) {
+          result.push(chunk.slice(i, i + maxLen));
+        }
+      }
+    }
+    return result.filter(c => c.length > 0);
+  }
+
+  async function translateChunk(text) {
+    const src = sourceLang.value === 'auto' ? 'autodetect' : sourceLang.value;
+    const tgt = targetLang.value;
+    const langPair = src === 'autodetect' ? `autodetect|${tgt}` : `${src}|${tgt}`;
+
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${langPair}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('API 오류: ' + res.status);
+    const data = await res.json();
+
+    if (data.responseStatus !== 200 && data.responseStatus !== '200') {
+      throw new Error(data.responseDetails || '번역 실패');
+    }
+    return data.responseData.translatedText;
+  }
+
+  function setProgress(done, total, label) {
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+    progressFill.style.width = pct + '%';
+    progressText.textContent = label;
+    progressPct.textContent = pct + '%';
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // ─── 결과 복사 ─────────────────────────────────────────────────────
+  function copyResult() {
+    const text = translatedText.value;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      copyBtn.textContent = '✔ 복사됨';
+      setTimeout(() => { copyBtn.textContent = '복사'; }, 2000);
+      showToast('클립보드에 복사되었습니다.', 'success');
+    }).catch(() => showToast('복사에 실패했습니다.'));
+  }
+
+  // ─── 다운로드 ──────────────────────────────────────────────────────
+  downloadBtn.addEventListener('click', () => {
+    const text = translatedText.value;
+    if (!text) return;
+    const fname = currentMode === 'text' ? 'translated_ko.txt' : originalFileName;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('파일이 저장되었습니다: ' + fname, 'success');
+  });
+
+  // ─── 3줄 요약 (Gemini) ────────────────────────────────────────────
+  summaryBtn.addEventListener('click', runSummary);
+
+  async function runSummary() {
+    const text = translatedText.value.trim();
+    if (!text) return showToast('번역된 텍스트가 없습니다.');
+
+    summaryBtn.disabled = true;
+    stopTTS();
+
+    const section   = document.getElementById('summarySection');
+    const loading   = document.getElementById('summaryLoading');
+    const linesList = document.getElementById('summaryLines');
+    const controls  = document.getElementById('ttsControls');
+
+    section.style.display   = 'block';
+    loading.style.display   = 'flex';
+    linesList.style.display = 'none';
+    controls.style.display  = 'none';
+
+    section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    try {
+      const summary = await callGeminiSummary(text);
+      const lines = parseSummaryLines(summary);
+
+      linesList.innerHTML = '';
+      lines.forEach((line, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="num">${i + 1}</span><span>${line}</span>`;
+        linesList.appendChild(li);
+      });
+
+      loading.style.display   = 'none';
+      linesList.style.display = 'flex';
+      controls.style.display  = 'flex';
+      showToast('요약이 완료되었습니다. 🔊 읽어주기를 시작합니다.', 'success');
+      // 요약 완료 후 자동 TTS 시작 (음성 로딩 대기)
+      setTimeout(startTTS, 400);
+    } catch (err) {
+      loading.style.display = 'none';
+      showToast('요약 실패: ' + err.message);
+    } finally {
+      summaryBtn.disabled = false;
+    }
+  }
+
+  async function callGeminiSummary(text) {
+    const prompt = `다음 텍스트를 핵심 내용 위주로 한국어 3줄로 요약해줘. 각 줄은 번호 없이 한 문장씩 작성해. 줄 구분은 줄바꿈(\\n)으로 해줘.\n\n텍스트:\n${text.slice(0, 6000)}`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 300 }
+        })
+      }
+    );
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  }
+
+  function parseSummaryLines(raw) {
+    const lines = raw
+      .split('\n')
+      .map(l => l.replace(/^[\d\.\-\*\s]+/, '').trim())
+      .filter(l => l.length > 0);
+    return lines.slice(0, 3);
+  }
+
+  // ─── TTS (Gemini 2.5 Flash TTS) ──────────────────────────────────
+  let ttsAudioUrl = null;
+
+  document.getElementById('ttsRate').addEventListener('input', function () {
+    document.getElementById('ttsRateVal').textContent = parseFloat(this.value).toFixed(1) + '×';
+    const audio = document.getElementById('ttsAudio');
+    if (audio) audio.playbackRate = parseFloat(this.value);
+  });
+
+  async function startTTS() {
+    const lineEls = document.querySelectorAll('#summaryLines li span:last-child');
+    if (!lineEls.length) return;
+
+    stopTTS();
+
+    const fullText = Array.from(lineEls).map(el => el.textContent).join(' ');
+    const voice    = document.getElementById('ttsVoice').value;
+    const rate     = parseFloat(document.getElementById('ttsRate').value);
+
+    // 로딩 상태 표시
+    document.getElementById('ttsPlayBtn').style.display    = 'none';
+    document.getElementById('ttsLoadingBtn').style.display = 'flex';
+    document.getElementById('ttsStopBtn').style.display    = 'none';
+
+    try {
+      const blob = await callGeminiTTS(fullText, voice);
+
+      if (ttsAudioUrl) URL.revokeObjectURL(ttsAudioUrl);
+      ttsAudioUrl = URL.createObjectURL(blob);
+
+      const audio = document.getElementById('ttsAudio');
+      audio.src = ttsAudioUrl;
+      audio.playbackRate = rate;
+
+      audio.onended = audio.onerror = () => {
+        document.getElementById('ttsPlayBtn').style.display    = 'flex';
+        document.getElementById('ttsStopBtn').style.display    = 'none';
+        document.getElementById('ttsLoadingBtn').style.display = 'none';
+      };
+
+      document.getElementById('ttsLoadingBtn').style.display = 'none';
+      document.getElementById('ttsStopBtn').style.display    = 'flex';
+      await audio.play();
+
+    } catch (err) {
+      document.getElementById('ttsLoadingBtn').style.display = 'none';
+      document.getElementById('ttsPlayBtn').style.display    = 'flex';
+      showToast('TTS 실패: ' + err.message);
+    }
+  }
+
+  function stopTTS() {
+    const audio = document.getElementById('ttsAudio');
+    if (audio) { audio.pause(); audio.currentTime = 0; }
+    const pb = document.getElementById('ttsPlayBtn');
+    const sb = document.getElementById('ttsStopBtn');
+    const lb = document.getElementById('ttsLoadingBtn');
+    if (pb) pb.style.display = 'flex';
+    if (sb) sb.style.display = 'none';
+    if (lb) lb.style.display = 'none';
+  }
+
+  async function callGeminiTTS(text, voiceName) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName }
+              }
+            }
+          }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const b64pcm = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!b64pcm) throw new Error('오디오 데이터를 받지 못했습니다.');
+
+    return pcmToWavBlob(b64pcm, 24000, 1, 16);
+  }
+
+  // PCM(raw) → WAV Blob 변환
+  function pcmToWavBlob(b64, sampleRate, channels, bitsPerSample) {
+    const raw    = atob(b64);
+    const pcm    = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) pcm[i] = raw.charCodeAt(i);
+
+    const byteRate   = sampleRate * channels * bitsPerSample / 8;
+    const blockAlign = channels * bitsPerSample / 8;
+    const buf        = new ArrayBuffer(44 + pcm.length);
+    const v          = new DataView(buf);
+
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0,  'RIFF');  v.setUint32(4,  36 + pcm.length, true);
+    ws(8,  'WAVE');
+    ws(12, 'fmt ');  v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);           // PCM
+    v.setUint16(22, channels, true);
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, byteRate, true);
+    v.setUint16(32, blockAlign, true);
+    v.setUint16(34, bitsPerSample, true);
+    ws(36, 'data');  v.setUint32(40, pcm.length, true);
+    new Uint8Array(buf, 44).set(pcm);
+
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  // ─── 토스트 ────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type = 'error') {
+    clearTimeout(toastTimer);
+    toast.textContent = msg;
+    toast.className = type === 'success' ? 'success' : '';
+    toast.style.display = 'block';
+    toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3500);
+  }
+</script>
+</body>
+</html>
